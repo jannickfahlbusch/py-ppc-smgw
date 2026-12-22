@@ -2,6 +2,7 @@
 
 import xml.etree.ElementTree as ET
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from xml.parsers import expat
 
 from bs4 import BeautifulSoup, Tag
@@ -210,12 +211,12 @@ def _parse_signed_entry(entry: ET.Element, obis: OBIS) -> MeterEntry | None:
     sig_text = entry.findtext("e:smgw_signature", default="", namespaces=_DKE_PROFILE_GENERIC_NS).strip()
 
     try:
-        value = float(value_text)
+        value = Decimal(value_text)
         scaler = int(scaler_text) if scaler_text else 0
         unit = int(unit_text) if unit_text else 0
         status = int(status_text) if status_text else 0
         capture_time = datetime.fromisoformat(time_text)
-    except (ValueError, TypeError) as err:
+    except (InvalidOperation, ValueError, TypeError) as err:
         raise ResponseParseError(f"Unparseable CMS meter entry: {err}") from err
 
     return MeterEntry(

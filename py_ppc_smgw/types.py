@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from obis_parser import OBIS
 
@@ -34,7 +35,7 @@ class MeterProfile:
 
 @dataclass(slots=True, frozen=True)
 class MeterEntry:
-    value: float
+    value: Decimal
     unit: int
     scaler: int
     status: int
@@ -43,11 +44,8 @@ class MeterEntry:
     signature: str
 
     @property
-    def value_kwh(self) -> float:
-        raw: float = self.value * (10**self.scaler)
-        if self.unit == 30:  # Wh
-            return raw / 1000.0
-        return raw
+    def value_kwh(self) -> Decimal:
+        return self.obis.scale_value(self.value, self.scaler, self.unit)
 
 
 @dataclass(slots=True)

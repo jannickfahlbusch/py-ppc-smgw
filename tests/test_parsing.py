@@ -1,6 +1,7 @@
 """Tests for parsing functions — no async, no mocking, no HTTP."""
 
 from datetime import datetime
+from decimal import Decimal
 
 import pytest
 from obis_parser import OBIS
@@ -178,7 +179,7 @@ MULTI_COLUMN_CMS = (
     b"            <ns2:smgw_signature>SIG_1_1</ns2:smgw_signature>\n"
     b"          </ns1:entry_gateway_signed>\n"
     b'          <ns1:entry_gateway_signed id="2">\n'
-    b"            <ns2:value><ns2:long64>10025000</ns2:long64></ns2:value>\n"
+    b"            <ns2:value><ns2:long64>9007199254740993</ns2:long64></ns2:value>\n"
     b"            <ns2:scaler>-1</ns2:scaler>\n"
     b"            <ns2:unit>30</ns2:unit>\n"
     b"            <ns2:status><ns2:unsigned>4</ns2:unsigned></ns2:status>\n"
@@ -255,24 +256,28 @@ class TestParseExportMeterValues:
         by_key = {(e.obis, e.capture_time): e for e in entries}
 
         e1 = by_key[(obis_1_8, datetime.fromisoformat("2026-05-14T22:00:01+00:00"))]
-        assert e1.value == 10000000.0
-        assert e1.value_kwh == 1000.0
+        assert isinstance(e1.value, Decimal)
+        assert e1.value == Decimal(10000000)
+        assert isinstance(e1.value_kwh, Decimal)
+        assert e1.value_kwh == Decimal("1000.0")
         assert e1.status == 0
         assert e1.signature == "SIG_1_1"
 
         e2 = by_key[(obis_2_8, datetime.fromisoformat("2026-05-14T22:00:01+00:00"))]
-        assert e2.value == 5000000.0
-        assert e2.value_kwh == 500.0
+        assert e2.value == Decimal(5000000)
+        assert e2.value_kwh == Decimal("500.0")
         assert e2.status == 3
 
         e3 = by_key[(obis_1_8, datetime.fromisoformat("2026-05-15T03:00:01+00:00"))]
+        assert e3.value == Decimal(9007199254740993)
+        assert e3.value_kwh == Decimal("900719925474.0993")
         assert e3.status == 4
 
         e4 = by_key[(obis_32_7, datetime.fromisoformat("2026-05-14T22:00:01+00:00"))]
-        assert e4.value == 2300.0
+        assert e4.value == Decimal(2300)
         assert e4.unit == 35
         # unit 35 (Volt) is not scaled to kWh by value_kwh
-        assert e4.value_kwh == 230.0
+        assert e4.value_kwh == Decimal("230.0")
 
         # Chronological ordering check
         timestamps = [e.capture_time for e in entries]
